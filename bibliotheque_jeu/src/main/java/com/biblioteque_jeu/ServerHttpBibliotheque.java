@@ -149,9 +149,9 @@ public class ServerHttpBibliotheque {
 
                         document.getElementById('emprunts').innerHTML = emprunts.map(emprunt => `
                             <tr>
-                                <td>${echapper(emprunteur.emprunteur)}</td>
+                                <td>${echapper(emprunt.emprunteur)}</td>
                                 <td>${echapper(emprunt.idJeu)}</td>
-                                <td><button onclick="rendre('${echapper(emprunteur.emprunteur)}','${echapper(emprunt.idJeu)}')">Rendre</button></td>
+                                <td><button onclick="rendre('${echapper(emprunt.emprunteur)}','${echapper(emprunt.idJeu)}')">Rendre</button></td>
                             </tr>`).join('');
                     }
 
@@ -162,7 +162,7 @@ public class ServerHttpBibliotheque {
                     }
 
                     async function rendre(emprunteur, idJeu) {
-                        await envoyer('/emprunteurs?emprunteur=' + encodeURIComponent(emprunteur) + '&idJeu=' + encodeURIComponent(idJeu), 'DELETE');
+                        await envoyer('/emprunts?emprunteur=' + encodeURIComponent(emprunteur) + '&idJeu=' + encodeURIComponent(idJeu), 'DELETE');
                         await charger();
                     }
 

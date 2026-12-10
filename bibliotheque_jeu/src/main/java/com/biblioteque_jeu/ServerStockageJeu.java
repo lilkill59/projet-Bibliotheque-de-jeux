@@ -61,6 +61,9 @@ public class ServerStockageJeu {
         stockage.ajouterJeu(new Jeu("J7", "Super Mario Odyssey", "Plateforme",
                 "Voyagez à travers différents royaumes pour sauver la princesse.",
                 "Nintendo", 2017, 1, 2, 40));
+        stockage.ajouterJeu(new Jeu("J8", "Among Us", "Social Deduction",
+                "Imposteur.",
+                "Nintendo", 2017, 3, 8, 40));
 
         ServerStockageJeu serveur = new ServerStockageJeu(8081, stockage);
         serveur.demarrer();
