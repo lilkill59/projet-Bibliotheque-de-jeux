@@ -1,77 +1,87 @@
-# 🎲 Bibliothèque de jeux de société
+# 🎲 Bibliothèque de jeux
 
-Projet de TP — *Architecture nouvelle génération* (Java / Maven), réalisé en binôme.
-
-Une application web de gestion du stock de jeux de société d'une bibliothèque, ainsi que des emprunts associés. Les données sont conservées **en mémoire** (aucune base de données).
+Projet de TP en binôme (Java 17 / Maven) : une application web qui gère le catalogue, le stock et les emprunts d'une bibliothèque de jeux. Les données restent **en mémoire** (pas de base de données) et sont perdues à l'arrêt.
 
 ## 🧩 Fonctionnalités
 
-### Gestion du stock
-Chaque jeu possède :
-
-| Champ | Description |
-| --- | --- |
-| ID du jeu | Identifiant unique |
-| Nom du jeu | Nom du jeu de société |
-| Stock | Quantité totale disponible |
-
-### Gestion des emprunts
-
-| Champ | Description |
-| --- | --- |
-| ID emprunt | Identifiant unique de l'emprunt |
-| ID emprunteur | Identifiant de la personne qui emprunte |
-| ID jeu | Jeu emprunté |
-| Date d'emprunt | Date de création de l'emprunt |
-| Date de retour max | Date limite de retour (emprunt + 1 mois) |
-| Rendu ? | Statut de l'emprunt (rendu / non rendu / en retard) |
+- **Catalogue** : liste des jeux avec leurs caractéristiques (nom, type, description, éditeur, année, nombre de joueurs, durée).
+- **Stock** : création d'un jeu, ajout et retrait d'exemplaires, suppression d'un jeu.
+- **Emprunts** : emprunter et rendre un jeu, consulter les emprunts en cours.
+- **Interface web** : page d'accueil (catalogue et emprunts), page de gestion du stock, page de détail d'un jeu.
 
 ## 📏 Règles métier
 
-1. **Un seul emprunt en cours du même jeu par personne** : un emprunteur ne peut pas emprunter deux fois le même jeu tant qu'il ne l'a pas rendu.
-2. **Durée d'emprunt limitée à 1 mois** : la date de retour maximale est calculée à la date d'emprunt + 1 mois ; un retour après cette date marque l'emprunt comme « en retard ».
-3. **Pas d'emprunt si le stock restant est à 0** : le stock restant = stock total − emprunts en cours ; un emprunt au-delà est refusé avec une notification explicite.
+| Règle | État |
+| --- | --- |
+| Une personne ne peut pas emprunter deux fois le même jeu tant qu'elle ne l'a pas rendu | ✅ implémentée et testée |
+| Pas d'emprunt si le stock restant est à 0 | ✅ implémentée et testée |
+| Impossible de supprimer un jeu actuellement emprunté | ✅ implémentée et testée |
+| Durée d'emprunt limitée à 1 mois, statut « en retard » | ⏳ non implémentée (un emprunt ne porte pas encore de date) |
 
 ## 🛠️ Prérequis
 
-- **Java 17** ou supérieur
-- **Maven 3.8** ou supérieur
+- Java 17 ou supérieur
+- Maven 3.8 ou supérieur
+
+Aucune autre dépendance : le serveur web repose sur `com.sun.net.httpserver` (JDK), JUnit 5 n'est utilisé que pour les tests.
 
 ## 🚀 Démarrage
 
+Toutes les commandes se lancent depuis le dossier `bibliotheque_jeu/`.
+
 ```bash
-mvn spring-boot:run
+mvn compile
 ```
 
-L'application est ensuite accessible sur : `http://localhost:8080`
+L'application est composée de trois processus, à lancer dans cet ordre (un terminal chacun) :
+
+```bash
+java -cp target/classes com.biblioteque_jeu.ServerStockageJeu          # fiches détaillées des jeux  → :8081
+java -cp target/classes com.biblioteque_jeu.ServerStockageBibliotheque # stock et emprunts           → :8083
+java -cp target/classes com.biblioteque_jeu.ServerHttpBibliotheque     # interface web               → :8080
+```
+
+Ouvrir ensuite **http://localhost:8080**. Au démarrage, huit jeux d'exemple sont chargés.
+
+| URL | Rôle |
+| --- | --- |
+| `/` | catalogue et emprunts |
+| `/gestion` | gestion du stock |
+| `/jeu?id=J1` | détail d'un jeu |
 
 ## ✅ Lancer les tests
 
 ```bash
-mvn clean verify
+mvn test
 ```
 
-Cette commande unique compile le projet, lance les tests unitaires et d'intégration, et produit le rapport de tests dans `target/site/jacoco/index.html`.
+Les tests couvrent les entités du domaine (`JeuTest`) et les règles de stock et d'emprunt (`StockageBibliothequeMemoireTest`).
 
 ## 🏗️ Architecture
 
-Architecture hexagonale (ports & adapters) :
+Architecture hexagonale (ports & adapters), en monolithe modulaire côté code mais découpée en trois serveurs à l'exécution :
 
-- `domaine/` — règles métier et entités (aucune dépendance au web)
-- `adapters/web/` — interface web (adapter d'entrée)
-- `adapters/memoire/` — persistance en mémoire (adapter de sortie)
-- `ports/` — interfaces entre le domaine et les adapters
+```
+src/main/java/com/biblioteque_jeu/
+├── domaine/                      Jeu, JeuStocke, Emprunt (aucune dépendance web)
+├── ports/                        InterfaceStockageJeu, InterfaceStockageBibliotheque
+├── adapters/
+│   ├── memoire/                  stockage en mémoire (adapters de sortie)
+│   └── web/                      ClientStockageBibliotheque (client HTTP du stockage), ServeurStockage
+├── ServerStockageJeu             API HTTP du catalogue détaillé
+├── ServerStockageBibliotheque    API HTTP du stock et des emprunts
+└── ServerHttpBibliotheque        pages web (adapter d'entrée)
+```
 
-Monolithe modulaire à déploiement unique.
+Le stock peut être branché soit directement sur `StockageBibliothequeMemoire`, soit sur `ClientStockageBibliotheque` : les deux implémentent le même port `InterfaceStockageBibliotheque`.
 
 ## 📁 Contenu du dépôt
 
 ```
-├── src/
-│   ├── main/java/...   # code source (domaine, ports, adapters)
-│   └── test/java/...   # tests unitaires et d'intégration
-├── fiche-cadrage.md   # tableau des notions du cours
-├── journal-prompts/   # journal des prompts IA (un fichier par membre)
-├── bilan-individuel/  # bilan de 10 lignes par membre
-└── pom.xml
+├── README.md
+└── bibliotheque_jeu/
+    ├── pom.xml
+    └── src/
+        ├── main/java/...   code source
+        └── test/java/...   tests JUnit 5
 ```
