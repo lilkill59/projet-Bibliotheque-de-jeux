@@ -29,7 +29,7 @@ public class StockageBibliothequeMemoire implements InterfaceStockageBibliothequ
         jeuxDisponibles.put(id, jeu);
 
         if (quantite > 0) {
-            quantites.merge(id, quantite, Integer::sum);
+            quantites.put(id, quantite);
         } else {
             quantites.remove(id);
         }

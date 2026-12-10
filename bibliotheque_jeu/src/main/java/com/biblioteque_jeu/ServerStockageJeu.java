@@ -40,13 +40,27 @@ public class ServerStockageJeu {
     public static void main(String[] args) throws Exception {
         InterfaceStockageJeu stockage = new StockageJeuMemoire();
 
-        stockage.ajouterJeu(new Jeu("J1", "Minecraft", "Sandbox"));
-        stockage.ajouterJeu(new Jeu("J2", "Catan", "Jeu de société"));
-        stockage.ajouterJeu(new Jeu("J3", "UNO", "Cartes"));
-        stockage.ajouterJeu(new Jeu("J4", "The Legend of Zelda: Breath of the Wild", "Action-aventure"));
-        stockage.ajouterJeu(new Jeu("J5", "Hades", "Roguelike"));
-        stockage.ajouterJeu(new Jeu("J6", "Stardew Valley", "Simulation"));
-        stockage.ajouterJeu(new Jeu("J7", "Super Mario Odyssey", "Plateforme"));
+        stockage.ajouterJeu(new Jeu("J1", "Minecraft", "Sandbox",
+                "Construisez, explorez et survivez dans un monde composé de blocs.",
+                "Mojang", 2011, 1, 8, 60));
+        stockage.ajouterJeu(new Jeu("J2", "Catan", "Jeu de société",
+                "Échangez des ressources et développez vos colonies.",
+                "Kosmos", 1995, 3, 4, 90));
+        stockage.ajouterJeu(new Jeu("J3", "UNO", "Cartes",
+                "Débarrassez-vous de toutes vos cartes avant vos adversaires.",
+                "Mattel", 1971, 2, 10, 30));
+        stockage.ajouterJeu(new Jeu("J4", "The Legend of Zelda: Breath of the Wild", "Action-aventure",
+                "Explorez le royaume d'Hyrule dans une aventure en monde ouvert.",
+                "Nintendo", 2017, 1, 1, 80));
+        stockage.ajouterJeu(new Jeu("J5", "Hades", "Roguelike",
+                "Fuyez les enfers en affrontant les créatures de mythologie grecque.",
+                "Supergiant Games", 2020, 1, 1, 50));
+        stockage.ajouterJeu(new Jeu("J6", "Stardew Valley", "Simulation",
+                "Cultivez une ferme, explorez les mines et tissez des relations.",
+                "ConcernedApe", 2016, 1, 4, 120));
+        stockage.ajouterJeu(new Jeu("J7", "Super Mario Odyssey", "Plateforme",
+                "Voyagez à travers différents royaumes pour sauver la princesse.",
+                "Nintendo", 2017, 1, 2, 40));
 
         ServerStockageJeu serveur = new ServerStockageJeu(8081, stockage);
         serveur.demarrer();
@@ -78,7 +92,15 @@ public class ServerStockageJeu {
                         || type == null || type.isBlank()) {
                     throw new IllegalArgumentException("Les paramètres id, nom et type sont requis");
                 }
-                Jeu jeu = new Jeu(id, nom, type);
+                String description = parametreAvecDefaut(exchange, "description", "Aucune description disponible");
+                String editeur = parametreAvecDefaut(exchange, "editeur", "Inconnu");
+                int annee = parametreEntier(exchange, "annee", 0);
+                int joueursMin = parametreEntier(exchange, "joueursMin", 1);
+                int joueursMax = parametreEntier(exchange, "joueursMax", joueursMin);
+                int dureeMinutes = parametreEntier(exchange, "dureeMinutes", 0);
+
+                Jeu jeu = new Jeu(id, nom, type, description, editeur,
+                        annee, joueursMin, joueursMax, dureeMinutes);
                 stockage.ajouterJeu(jeu);
                 repondreJson(exchange, 201,
                         "{\"id\":\"" + echapperJson(id)
@@ -113,7 +135,13 @@ public class ServerStockageJeu {
             json.append("{\"id\":\"").append(echapperJson(jeu.getId()))
                 .append("\",\"nom\":\"").append(echapperJson(jeu.getNom()))
                 .append("\",\"type\":\"").append(echapperJson(jeu.getType()))
-                .append("\"}");
+                .append("\",\"description\":\"").append(echapperJson(jeu.getDescription()))
+                .append("\",\"editeur\":\"").append(echapperJson(jeu.getEditeur()))
+                .append("\",\"annee\":").append(jeu.getAnnee())
+                .append(",\"joueursMin\":").append(jeu.getJoueursMin())
+                .append(",\"joueursMax\":").append(jeu.getJoueursMax())
+                .append(",\"dureeMinutes\":").append(jeu.getDureeMinutes())
+                .append("}");
         }
         return json.append(']').toString();
     }
@@ -150,5 +178,22 @@ public class ServerStockageJeu {
         exchange.sendResponseHeaders(statut, corps.length);
         exchange.getResponseBody().write(corps);
         exchange.close();
+    }
+
+    private String parametreAvecDefaut(HttpExchange exchange, String nom, String defaut) {
+        String valeur = parametre(exchange, nom);
+        return valeur == null || valeur.isBlank() ? defaut : valeur;
+    }
+
+    private int parametreEntier(HttpExchange exchange, String nom, int defaut) {
+        String valeur = parametre(exchange, nom);
+        if (valeur == null || valeur.isBlank()) {
+            return defaut;
+        }
+        try {
+            return Integer.parseInt(valeur);
+        } catch (NumberFormatException e) {
+            return defaut;
+        }
     }
 }
